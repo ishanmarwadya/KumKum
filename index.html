@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission: Kumkum</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'scan': 'scan 2s linear infinite',
+                        'radar-spin': 'spin 4s linear infinite',
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.263.1"
+      }
+    }
+    </script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Scanner Beam Animation */
+        @keyframes scan {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        .scan-line {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: #3b82f6;
+            box-shadow: 0 0 10px #3b82f6;
+            animation: scan 1.5s linear infinite;
+        }
+        
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(24, 24, 27, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Custom Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #ef4444; 
+            cursor: pointer;
+            margin-top: -10px; 
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+            border: 2px solid white;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #3f3f46;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="bg-black text-white h-screen overflow-hidden font-sans select-none flex items-center justify-center">
+    
+    <div id="root" class="w-full h-full max-w-md relative bg-zinc-950 shadow-2xl overflow-hidden"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { Fingerprint, Lock, CheckCircle, Plane, Moon, Calendar, Radio, ArrowRight, Zap, Sliders, Terminal, ShieldCheck } from 'lucide-react';
+
+        const App = () => {
+            const [page, setPage] = useState(0); 
+            // 0: Scan
+            // 1: Hypothesis Analysis (Variables A/B)
+            // 2: Vibe Check
+            // 3: The Ask (Ka-Chow)
+            // 4: Radar Scheduler
+            // 5: Success
+
+            const [scanProgress, setScanProgress] = useState(0);
+            const [isScanning, setIsScanning] = useState(false);
+            const [vibeValue, setVibeValue] = useState(50);
+            
+            // --- LOGIC: SCANNER ---
+            useEffect(() => {
+                let interval;
+                if (isScanning && scanProgress < 100) {
+                    interval = setInterval(() => {
+                        setScanProgress(prev => prev + 2);
+                    }, 20);
+                } else if (!isScanning && scanProgress > 0 && scanProgress < 100) {
+                    setScanProgress(0); // Reset if let go
+                }
+                
+                if (scanProgress >= 100) {
+                    setIsScanning(false);
+                    setTimeout(() => setPage(1), 500);
+                }
+                return () => clearInterval(interval);
+            }, [isScanning, scanProgress]);
+
+            // --- PAGE 0: BIOMETRIC LOCK ---
+            if (page === 0) return (
+                <div className="h-full flex flex-col items-center justify-center p-6 relative">
+                    <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20"></div>
+                    
+                    <div className="z-10 text-center space-y-8 animate-[fadeIn_0.5s_ease-out]">
+                        <div className="space-y-2">
+                            <div className="flex justify-center text-red-500 mb-2"><Lock size={24} /></div>
+                            <h1 className="text-xl font-bold tracking-widest uppercase">Restricted Access</h1>
+                            <p className="text-xs text-zinc-500">Identity Verification Required</p>
+                        </div>
+
+                        {/* Scanner Button */}
+                        <div className="relative group">
+                            <button 
+                                onMouseDown={() => setIsScanning(true)}
+                                onMouseUp={() => setIsScanning(false)}
+                                onTouchStart={() => setIsScanning(true)}
+                                onTouchEnd={() => setIsScanning(false)}
+                                className="w-32 h-32 rounded-full border-2 border-zinc-800 bg-zinc-900 flex items-center justify-center relative overflow-hidden transition-all active:scale-95 active:border-blue-500 shadow-xl"
+                            >
+                                <Fingerprint size={64} className={`text-zinc-600 ${isScanning ? 'text-blue-400 animate-pulse' : ''}`} />
+                                {isScanning && <div className="scan-line"></div>}
+                            </button>
+                            
+                            {/* Circular Progress */}
+                            <svg className="absolute top-0 left-0 w-32 h-32 -rotate-90 pointer-events-none">
+                                <circle cx="64" cy="64" r="62" stroke="currentColor" strokeWidth="4" fill="transparent" className="text-transparent" />
+                                <circle cx="64" cy="64" r="62" stroke="#3b82f6" strokeWidth="4" fill="transparent" 
+                                        strokeDasharray={390} strokeDashoffset={390 - (390 * scanProgress) / 100} 
+                                        className="transition-all duration-100" />
+                            </svg>
+                        </div>
+
+                        <p className="text-sm font-mono text-zinc-400 animate-pulse">
+                            {isScanning ? "VERIFYING BIOMETRICS..." : "HOLD TO SCAN"}
+                        </p>
+                    </div>
+                </div>
+            );
+
+            // --- PAGE 1: HYPOTHESIS TESTING (The restored slide) ---
+            if (page === 1) return (
+                <div className="h-full flex flex-col p-6 bg-black relative">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-green-500 animate-[width_2s_ease-out]"></div>
+                    
+                    <div className="mt-8 flex items-center gap-2 text-zinc-500 mb-6 animate-[fadeIn_0.5s]">
+                        <Terminal size={16} />
+                        <h2 className="text-xs uppercase tracking-[0.2em]">System Analysis</h2>
+                    </div>
+
+                    <div className="space-y-6 animate-[slideUp_0.5s_ease-out]">
+                        
+                        {/* The Hook */}
+                        <div>
+                            <h1 className="text-xl font-bold leading-snug mb-2">
+                                "Getting a strong <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">Pam is way out of Jim's league</span> feeling..."
+                            </h1>
+                        </div>
+
+                        {/* The Variables Logic */}
+                        <div className="glass-panel p-5 rounded-xl space-y-4 border-l-4 border-blue-500">
+                            <div className="flex justify-between items-center border-b border-zinc-700 pb-2">
+                                <span className="text-xs text-zinc-400 font-mono">VARIABLE A</span>
+                                <span className="text-blue-300 font-bold flex items-center gap-2">
+                                    Drone Designer <Plane size={14} />
+                                </span>
+                            </div>
+                            <div className="flex justify-between items-center border-b border-zinc-700 pb-2">
+                                <span className="text-xs text-zinc-400 font-mono">VARIABLE B</span>
+                                <span className="text-pink-300 font-bold flex items-center gap-2">
+                                    Kathak Dancer <Zap size={14} />
+                                </span>
+                            </div>
+                            
+                            <div className="pt-2 flex justify-between items-center text-green-400 font-mono font-bold bg-green-900/10 p-2 rounded">
+                                <span>HYPOTHESIS:</span>
+                                <span>CONFIRMED ✅</span>
+                            </div>
+                        </div>
+
+                        <div className="absolute bottom-10 left-0 w-full px-6">
+                            <button 
+                                onClick={() => setPage(2)}
+                                className="w-full bg-zinc-100 text-black font-bold py-4 rounded-xl flex items-center justify-center gap-2 animate-bounce shadow-[0_0_20px_rgba(255,255,255,0.3)]"
+                            >
+                                Proceed Anyway <ArrowRight size={16} />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // --- PAGE 2: THE VIBE CALIBRATOR ---
+            if (page === 2) return (
+                <div className="h-full flex flex-col justify-center p-8 bg-zinc-900">
+                    <div className="text-center mb-12 animate-[fadeIn_0.5s]">
+                        <Sliders size={40} className="mx-auto text-purple-400 mb-4" />
+                        <h2 className="text-2xl font-bold mb-2">Call Calibration</h2>
+                        <p className="text-zinc-400 text-sm">Set tone parameters for the Date Call.</p>
+                    </div>
+
+                    <div className="relative mb-12 animate-[scaleIn_0.5s]">
+                        <div className="flex justify-between text-xs font-bold uppercase tracking-wider mb-4">
+                            <span className={vibeValue < 50 ? "text-yellow-400 transition-colors" : "text-zinc-600"}>Cheesy 🧀</span>
+                            <span className={vibeValue > 50 ? "text-pink-400 transition-colors" : "text-zinc-600"}>Nice 🎀</span>
+                        </div>
+                        <input 
+                            type="range" min="0" max="100" 
+                            value={vibeValue} 
+                            onChange={(e) => setVibeValue(e.target.value)}
+                            className="w-full h-2 bg-zinc-700 rounded-lg appearance-none cursor-pointer focus:outline-none"
+                        />
+                        <div className="mt-8 text-center h-8">
+                             <span className="text-xs font-mono text-white bg-zinc-800 px-4 py-2 rounded-full border border-zinc-700">
+                                {vibeValue < 30 ? "⚠️ Warning: Dad Jokes Imminent" : 
+                                 vibeValue > 70 ? "🎩 Gentleman Mode: Active" : 
+                                 "⚖️ Perfect Balance: Jim Halpert Mode"}
+                             </span>
+                        </div>
+                    </div>
+
+                    <button 
+                        onClick={() => setPage(3)}
+                        className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-purple-900/30 active:scale-95 transition-transform"
+                    >
+                        Save Settings
+                    </button>
+                </div>
+            );
+
+            // --- PAGE 3: THE ASK (KA-CHOW) ---
+            if (page === 3) return (
+                <div className="h-full flex flex-col items-center justify-center p-6 bg-black text-center relative overflow-hidden">
+                    {/* Background Lightning */}
+                    <div className="absolute top-10 right-10 text-yellow-500 opacity-20 animate-pulse"><Zap size={120} /></div>
+
+                    <div className="z-10 animate-[slideUp_0.5s]">
+                        <div className="w-24 h-24 mx-auto mb-6 bg-red-600 rounded-full flex items-center justify-center text-5xl shadow-[0_0_30px_rgba(220,38,38,0.6)] transform -skew-x-12">
+                            🏎️
+                        </div>
+                        
+                        <h1 className="text-4xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-red-600 transform -skew-x-12 mb-6">
+                            KA-CHOW!
+                        </h1>
+
+                        <p className="text-zinc-300 leading-relaxed mb-10 text-sm">
+                            I know navigating your schedule is harder than coding a flight path... <br/><br/>
+                            But I'm requesting clearance for a designated <span className="text-white font-bold text-lg border-b-2 border-red-500">Pit Stop</span> (Date Call).
+                        </p>
+
+                        <button 
+                            onClick={() => setPage(4)}
+                            className="bg-white text-black font-bold py-4 px-8 rounded-full text-sm shadow-xl hover:scale-105 transition-transform flex items-center gap-2 mx-auto"
+                        >
+                            <Radio size={18} className="text-red-600" />
+                            Open Flight Radar
+                        </button>
+                    </div>
+                </div>
+            );
+
+            // --- PAGE 4: RADAR SCHEDULER ---
+            if (page === 4) return (
+                <div className="h-full flex flex-col bg-zinc-950 p-6 relative overflow-hidden">
+                    <h2 className="text-xl font-bold text-center mb-1 z-20">Select Waypoint</h2>
+                    <p className="text-center text-xs text-green-500 font-mono mb-6 z-20 animate-pulse">AIRSPACE: ACTIVE</p>
+
+                    {/* RADAR UI */}
+                    <div className="flex-1 relative flex items-center justify-center">
+                        {/* Radar Circles */}
+                        <div className="absolute w-[320px] h-[320px] border border-green-900/40 rounded-full"></div>
+                        <div className="absolute w-[220px] h-[220px] border border-green-900/40 rounded-full"></div>
+                        <div className="absolute w-[120px] h-[120px] border border-green-900/40 rounded-full bg-green-900/5"></div>
+                        
+                        {/* Scanning Line */}
+                        <div className="absolute w-[160px] h-[160px] top-1/2 left-1/2 -mt-[160px] -ml-[160px] origin-bottom-right border-r border-green-500/50 bg-gradient-to-r from-transparent to-green-500/10 animate-[radar-spin_3s_linear_infinite] rounded-full z-10 pointer-events-none"></div>
+
+                        {/* WAYPOINTS (Buttons) */}
+                        
+                        {/* Tonight */}
+                        <button onClick={() => setPage(5)} className="absolute top-16 left-8 z-30 group flex flex-col items-center">
+                            <div className="relative">
+                                <div className="w-4 h-4 bg-green-500 rounded-full animate-ping absolute opacity-75"></div>
+                                <div className="w-4 h-4 bg-green-500 rounded-full relative border-2 border-black"></div>
+                            </div>
+                            <div className="mt-2 bg-zinc-900 border border-green-500 text-green-400 px-3 py-1 rounded text-[10px] font-mono hover:bg-green-900 transition-colors shadow-lg">
+                                TONIGHT <Moon size={10} className="inline ml-1"/>
+                            </div>
+                        </button>
+
+                        {/* Weekend */}
+                        <button onClick={() => setPage(5)} className="absolute bottom-24 right-8 z-30 group flex flex-col items-center">
+                            <div className="relative">
+                                <div className="w-4 h-4 bg-yellow-500 rounded-full animate-pulse absolute opacity-75"></div>
+                                <div className="w-4 h-4 bg-yellow-500 rounded-full relative border-2 border-black"></div>
+                            </div>
+                            <div className="mt-2 bg-zinc-900 border border-yellow-500 text-yellow-400 px-3 py-1 rounded text-[10px] font-mono hover:bg-yellow-900 transition-colors shadow-lg">
+                                WEEKEND SLOT <Calendar size={10} className="inline ml-1"/>
+                            </div>
+                        </button>
+
+                         {/* Center Plane */}
+                         <div className="absolute z-10">
+                            <Plane className="text-zinc-600 rotate-45" size={24} />
+                         </div>
+                    </div>
+                    
+                    <div className="text-center z-10 pb-4">
+                        <p className="text-[10px] text-zinc-600">TAP A COORDINATE TO CONFIRM</p>
+                    </div>
+                </div>
+            );
+
+            // --- PAGE 5: SUCCESS ---
+            if (page === 5) return (
+                <div className="h-full flex flex-col items-center justify-center p-8 bg-zinc-900 text-center relative overflow-hidden">
+                    {/* Confetti */}
+                    <div className="absolute inset-0 pointer-events-none">
+                        {[...Array(40)].map((_, i) => (
+                             <div key={i} className="absolute w-1.5 h-1.5 rounded-full animate-[fall_3s_linear_infinite]" 
+                                  style={{
+                                    left: Math.random()*100 + '%', 
+                                    animationDelay: Math.random()*2 + 's',
+                                    backgroundColor: ['#ef4444', '#3b82f6', '#10b981', '#eab308'][Math.floor(Math.random()*4)]
+                                  }}></div>
+                        ))}
+                    </div>
+
+                    <div className="w-24 h-24 bg-green-500/10 rounded-full flex items-center justify-center text-green-400 mb-6 animate-[bounce_1s_infinite] border border-green-500/30">
+                        <CheckCircle size={48} />
+                    </div>
+
+                    <h1 className="text-3xl font-bold mb-2 text-white">Target Locked.</h1>
+                    <p className="text-zinc-400 mb-8 text-sm">Mission Status: <span className="text-green-400 font-mono font-bold">SUCCESS</span></p>
+
+                    <div className="glass-panel p-6 rounded-xl w-full border border-zinc-700">
+                        <p className="text-sm text-zinc-300 leading-relaxed">
+                            Ishan has been notified.<br/>
+                            Prepare for a conversation that is <span className="italic text-white">Cheesy but Nice</span>.
+                        </p>
+                        <div className="mt-4 pt-4 border-t border-zinc-700/50 flex justify-center gap-2 text-xs text-blue-400">
+                             <Radio size={14} /> Link Established
+                        </div>
+                    </div>
+
+                    <div className="mt-8 text-[10px] text-zinc-600 font-mono">
+                        // END TRANSMISSION
+                    </div>
+                </div>
+            );
+        };
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
